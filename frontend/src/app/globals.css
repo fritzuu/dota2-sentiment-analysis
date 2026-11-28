@@ -1,0 +1,125 @@
+/* Hallmark · theme: custom (dota-editorial) · genre: editorial · posture: restrained · v2.0.0
+ * Critique: Drops saturated Geist dark-SaaS template; adopts Newsreader + Hanken Grotesk + IBM Plex Mono on basalt grounds. */
+
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-hanken-grotesk), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #111316;
+  --color-paper-2: #171a1f;
+  --color-paper-3: #1e2229;
+  --color-ink: #ece8e1;
+  --color-ink-2: #b9b4ac;
+  --color-muted: #86827a;
+  --color-rule: #282c34;
+  --color-rule-2: #434854;
+
+  --color-accent: #b83527;
+  --color-accent-hover: #a02c20;
+  --color-accent-soft: #271818;
+  --color-accent-ink: #faf7f2;
+  --color-accent-text: #e86f61;
+
+  --color-steel: #6da7da;
+  --color-steel-soft: #17222c;
+  --color-steel-ink: #cce3f6;
+
+  --color-sage: #6ba87e;
+  --color-sage-soft: #17251d;
+  --color-sage-ink: #cbe6d2;
+
+  --color-ochre: #d49b46;
+  --color-ochre-soft: #262015;
+  --color-ochre-ink: #f3dbb2;
+}
+
+:root {
+  color-scheme: dark;
+  --color-paper: #111316;
+  --color-paper-2: #171a1f;
+  --color-paper-3: #1e2229;
+  --color-ink: #ece8e1;
+  --color-muted: #86827a;
+  --color-rule: #282c34;
+  --color-accent: #b83527;
+  --color-accent-ink: #faf7f2;
+}
+
+html,
+body {
+  overflow-x: clip;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color-scheme: dark;
+    font-size: 16px;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    color: var(--color-ink);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-display);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-paper);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-rule);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted);
+}

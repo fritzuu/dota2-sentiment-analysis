@@ -1,0 +1,33 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Next.js / Node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.vercel/
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# Secrets & Environment
+.env
+.env.*
+*.pem
+
+# Large ML binary weights (>100 MB GitHub limit)
+# Regenerate locally via: python3 src/models/train_and_benchmark.py
+models/distilbert_saved/*.safetensors
+*.safetensors
+*.bin
