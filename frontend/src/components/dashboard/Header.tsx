@@ -2,7 +2,7 @@ import React from "react";
 import { Download, RefreshCw } from "@/components/ui/Icons";
 import { Dota2CommunityOverview } from "@/types/dashboard";
 
-export type TabMode = "telemetry" | "reviews" | "simulator" | "benchmarks";
+export type TabMode = "telemetry" | "reviews" | "benchmarks";
 
 interface HeaderProps {
   activeTab: TabMode;
@@ -15,7 +15,6 @@ interface HeaderProps {
 const NAV_ITEMS: { id: TabMode; label: string }[] = [
   { id: "telemetry", label: "Ringkasan Laporan" },
   { id: "reviews", label: "Korpus 2,674 Ulasan" },
-  { id: "simulator", label: "Uji Kalimat AI" },
   { id: "benchmarks", label: "Benchmark Model" },
 ];
 

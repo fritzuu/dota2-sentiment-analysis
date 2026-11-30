@@ -2,8 +2,6 @@ import {
   BenchmarkResponse,
   Dota2CommunityOverview,
   PaginatedReviewsResponse,
-  PredictRequest,
-  PredictResponse,
 } from "@/types/dashboard";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
@@ -173,36 +171,6 @@ export async function fetchReviews(params: {
         sentiment_aspect: s.toxicity_label === 1 ? "toxic_negative" : "positive",
         detected_keywords: s.toxicity_label === 1 ? ["toxic", "smurf"] : ["friends"],
       })),
-    };
-  }
-}
-
-export async function predictReview(req: PredictRequest): Promise<PredictResponse> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/v1/predict`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } catch (error) {
-    console.warn("Simulating client-side inference:", error);
-    const lower = req.text.toLowerCase();
-    const toxicKws = ["toxic", "trash", "cancer", "uninstall", "smurf", "feeder", "kys", "goblok", "anjing", "idiot"];
-    const foundKws = toxicKws.filter((kw) => lower.includes(kw));
-    const isToxic = foundKws.length > 0;
-    const isHostile = isToxic && (lower.includes("noob") || lower.includes("newbie") || lower.includes("learn"));
-
-    return {
-      input_text: req.text,
-      model_used: req.model_type,
-      is_toxic: isToxic,
-      toxicity_confidence: isToxic ? 0.94 : 0.88,
-      beginner_friendliness: isHostile ? "Hostile to Beginners" : isToxic ? "Neutral" : "Welcoming",
-      sentiment_prediction: isToxic ? "Toxic Negative" : "Positive",
-      detected_keywords: foundKws,
-      latency_ms: 8.4,
     };
   }
 }

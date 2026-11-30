@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { Header, TabMode } from "@/components/dashboard/Header";
 import { KeywordsCloudCard } from "@/components/dashboard/KeywordsCloudCard";
-import { LiveReviewSimulator } from "@/components/dashboard/LiveReviewSimulator";
 import { ModelBenchmarkCard } from "@/components/dashboard/ModelBenchmarkCard";
 import { PlaytimeBreakdownCard } from "@/components/dashboard/PlaytimeBreakdownCard";
 import { ReviewProofTable } from "@/components/dashboard/ReviewProofTable";
@@ -213,10 +212,7 @@ export default function DashboardPage() {
         {/* VIEW 2: FULL REVIEW CORPUS ARCHIVE */}
         {activeTab === "reviews" && <ReviewProofTable />}
 
-        {/* VIEW 3: LIVE SENTIMENT SIMULATOR */}
-        {activeTab === "simulator" && <LiveReviewSimulator />}
-
-        {/* VIEW 4: MODEL BENCHMARKS & GLOSSARY */}
+        {/* VIEW 3: MODEL BENCHMARKS & GLOSSARY */}
         {activeTab === "benchmarks" && (
           <div className="space-y-12">
             <ModelBenchmarkCard data={benchmarks} />
