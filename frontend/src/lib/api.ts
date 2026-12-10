@@ -2,6 +2,8 @@ import {
   BenchmarkResponse,
   Dota2CommunityOverview,
   PaginatedReviewsResponse,
+  PredictRequest,
+  PredictResponse,
 } from "@/types/dashboard";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
@@ -10,12 +12,12 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 export const FALLBACK_OVERVIEW: Dota2CommunityOverview = {
   game_title: "Dota 2",
   app_id: 570,
-  total_reviews_analyzed: 2674,
-  community_toxicity_index: 25.8,
-  beginner_barrier_index: 96.1,
-  steam_recommended_rate: 74.94,
-  toxic_review_rate: 11.41,
-  toxic_positive_divergence_rate: 6.14,
+  total_reviews_analyzed: 2143,
+  community_toxicity_index: 10.9,
+  beginner_barrier_index: 94.7,
+  steam_recommended_rate: 71.58,
+  toxic_review_rate: 12.65,
+  toxic_positive_divergence_rate: 6.78,
   layman_verdict:
     "Dota 2 memiliki kedalaman taktik yang tinggi, tetapi lingkungan bermain publiknya keras bagi pendatang baru. Pemain baru rentan menghadapi intimidasi chat dari pemain lama maupun akun smurf apabila langsung terjun ke antrean solo tanpa persiapan.",
   layman_recommendation:
@@ -69,47 +71,47 @@ export const FALLBACK_BENCHMARK: BenchmarkResponse = {
     naive_bayes: {
       model_name: "Multinomial Naive Bayes",
       model_type: "Baseline Tradisional (Hitung Kata / TF-IDF)",
-      accuracy: 0.914,
-      macro_precision: 0.8124,
-      macro_recall: 0.6245,
-      macro_f1: 0.6962,
+      accuracy: 0.9044,
+      macro_precision: 0.9507,
+      macro_recall: 0.6204,
+      macro_f1: 0.6681,
       confusion_matrix: [
-        [465, 9],
-        [37, 24],
+        [375, 0],
+        [41, 13],
       ],
-      training_time_sec: 0.24,
-      latency_ms_per_sample: 0.01,
-      model_size_mb: 0.32,
+      training_time_sec: 0.06,
+      latency_ms_per_sample: 0.001,
+      model_size_mb: 0.184,
     },
     bilstm: {
       model_name: "Bi-LSTM + Attention",
       model_type: "Deep Learning Sekuensial (Memahami Urutan Kata)",
-      accuracy: 0.9327,
-      macro_precision: 0.8521,
-      macro_recall: 0.7932,
-      macro_f1: 0.8205,
+      accuracy: 0.9068,
+      macro_precision: 0.7895,
+      macro_recall: 0.7802,
+      macro_f1: 0.7847,
       confusion_matrix: [
-        [458, 16],
-        [20, 41],
+        [356, 19],
+        [21, 33],
       ],
-      training_time_sec: 12.49,
-      latency_ms_per_sample: 0.34,
-      model_size_mb: 3.12,
+      training_time_sec: 11.78,
+      latency_ms_per_sample: 0.509,
+      model_size_mb: 2.049,
     },
     distilbert: {
       model_name: "DistilBERT",
       model_type: "Transformer Cerdas (Memahami Makna & Sarkasme)",
-      accuracy: 0.9477,
-      macro_precision: 0.8912,
-      macro_recall: 0.8584,
-      macro_f1: 0.8741,
+      accuracy: 0.9441,
+      macro_precision: 0.8628,
+      macro_recall: 0.8967,
+      macro_f1: 0.8786,
       confusion_matrix: [
-        [462, 12],
-        [16, 45],
+        [360, 15],
+        [9, 45],
       ],
-      training_time_sec: 62.58,
-      latency_ms_per_sample: 4.07,
-      model_size_mb: 255.4,
+      training_time_sec: 65.64,
+      latency_ms_per_sample: 3.411,
+      model_size_mb: 256.1,
     },
   },
 };
@@ -173,4 +175,18 @@ export async function fetchReviews(params: {
       })),
     };
   }
+}
+
+export async function predictReview(payload: PredictRequest): Promise<PredictResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/v1/predict`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`HTTP ${res.status}: ${errBody || "Failed to analyze review"}`);
+  }
+  return await res.json();
 }
