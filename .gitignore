@@ -31,3 +31,13 @@ frontend/next-env.d.ts
 models/distilbert_saved/*.safetensors
 *.safetensors
 *.bin
+
+# Academic papers, reports, presentations, and local screenshots (keep repo source-code only)
+paper/
+docs/
+steamguard-dota2-pommi/
+scripts/
+*.pdf
+*.docx
+*.pptx
+Screenshot*.png
