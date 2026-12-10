@@ -6,6 +6,7 @@ and paginated review proof explorer.
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import json
 import logging
 import math
@@ -33,13 +34,14 @@ from src.api.schemas import (
     PredictResponse,
     ReviewItemDetail,
 )
+from src.models.bilstm_arch import BiLSTMAttentionClassifier, encode_bilstm_text
 from src.nlp.preprocess import (
-    CIVIL_KEYWORDS,
     NEWBIE_HOSTILE_KEYWORDS,
     NEWBIE_WELCOMING_KEYWORDS,
+    TOKEN_REGEX,
     TOXIC_KEYWORDS,
-    assign_lexicon_labels,
     clean_review_text,
+    match_keywords,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -50,33 +52,22 @@ DATA_PATH = os.path.join(BASE_DIR, "data", "processed", "dota2_processed.parquet
 MODELS_DIR = os.path.join(BASE_DIR, "models")
 BENCHMARK_PATH = os.path.join(MODELS_DIR, "benchmark_results.json")
 
-app = FastAPI(
-    title="SteamGuard Dota 2 Toxicity & Sentiment API",
-    version="1.1.0",
-    description="Production-grade API for Game Community Toxicity, Beginner Barrier Index & Review Proof Explorer.",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 # -----------------------------------------------------------------
 # Global In-Memory Model Cache
 # -----------------------------------------------------------------
 nb_model: Optional[Any] = None
 nb_vectorizer: Optional[Any] = None
+bilstm_model: Optional[BiLSTMAttentionClassifier] = None
+bilstm_vocab: Optional[Dict[str, int]] = None
 distilbert_tokenizer: Optional[Any] = None
 distilbert_model: Optional[Any] = None
 device = torch.device("mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu"))
 
 
-def load_artifacts():
-    global nb_model, nb_vectorizer, distilbert_tokenizer, distilbert_model
-    # Load Naive Bayes
+def load_artifacts() -> None:
+    """Load Naive Bayes, Bi-LSTM + Attention, and DistilBERT weights into memory."""
+    global nb_model, nb_vectorizer, bilstm_model, bilstm_vocab, distilbert_tokenizer, distilbert_model
+
     nb_path = os.path.join(MODELS_DIR, "naive_bayes_model.joblib")
     vec_path = os.path.join(MODELS_DIR, "tfidf_vectorizer.joblib")
     if os.path.exists(nb_path) and os.path.exists(vec_path):
@@ -84,7 +75,25 @@ def load_artifacts():
         nb_vectorizer = joblib.load(vec_path)
         logger.info("Loaded Naive Bayes model & TF-IDF vectorizer.")
 
-    # Load DistilBERT
+    bilstm_path = os.path.join(MODELS_DIR, "bilstm_attention_model.pt")
+    vocab_path = os.path.join(MODELS_DIR, "bilstm_vocab.json")
+    if os.path.exists(bilstm_path) and os.path.exists(vocab_path):
+        try:
+            with open(vocab_path, "r", encoding="utf-8") as f:
+                bilstm_vocab = json.load(f)
+            model = BiLSTMAttentionClassifier(
+                vocab_size=len(bilstm_vocab),
+                embed_dim=64,
+                hidden_dim=64,
+                num_classes=2,
+            ).to(device)
+            model.load_state_dict(torch.load(bilstm_path, map_location=device, weights_only=True))
+            model.eval()
+            bilstm_model = model
+            logger.info("Loaded Bi-LSTM + Attention model (vocab=%d).", len(bilstm_vocab))
+        except Exception as exc:
+            logger.warning("Could not load Bi-LSTM model: %s", exc)
+
     bert_dir = os.path.join(MODELS_DIR, "distilbert_saved")
     if os.path.exists(bert_dir) and os.path.exists(os.path.join(bert_dir, "model.safetensors")):
         try:
@@ -96,9 +105,26 @@ def load_artifacts():
             logger.warning("Could not load DistilBERT: %s", exc)
 
 
-@app.on_event("startup")
-def startup_event():
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
     load_artifacts()
+    yield
+
+
+app = FastAPI(
+    title="SteamGuard Dota 2 Toxicity & Sentiment API",
+    version="1.2.0",
+    description="Production-grade API for Game Community Toxicity, Beginner Barrier Index & Review Proof Explorer.",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/healthz", status_code=status.HTTP_200_OK)
@@ -127,12 +153,11 @@ def get_dota2_overview() -> Dota2CommunityOverview:
     toxic_positive_count = int(((df["voted_up"] == True) & (df["toxicity_label"] == 1)).sum())
     toxic_pos_rate = round((toxic_positive_count / recommended_count) * 100, 2) if recommended_count > 0 else 0.0
 
-    # Beginner Hostility Metric
+    # Beginner Hostility Share among reviews explicitly mentioning beginner experience
     hostile_beg_count = int((df["beginner_label"] == -1).sum())
     welcoming_beg_count = int((df["beginner_label"] == 1).sum())
-    beg_barrier_index = round(min(100.0, max(0.0, (hostile_beg_count / max(1, hostile_beg_count + welcoming_beg_count)) * 100)), 1)
-    if hostile_beg_count + welcoming_beg_count == 0:
-        beg_barrier_index = 68.5
+    beg_total = hostile_beg_count + welcoming_beg_count
+    beg_barrier_index = round(min(100.0, max(0.0, (hostile_beg_count / beg_total) * 100)), 1) if beg_total > 0 else 0.0
 
     # Playtime Breakdown
     playtime_breakdown: List[PlaytimeDistribution] = []
@@ -221,7 +246,8 @@ def get_dota2_overview() -> Dota2CommunityOverview:
             )
         )
 
-    composite_toxicity_index = round(min(100.0, max(0.0, (toxic_rate * 0.6) + (toxic_pos_rate * 0.4) + 12.0)), 1)
+    # Weighted empirical toxicity index (0-100): 70% overall toxic rate + 30% toxic-positive divergence rate
+    composite_toxicity_index = round(min(100.0, max(0.0, (toxic_rate * 0.7) + (toxic_pos_rate * 0.3))), 1)
 
     layman_verdict = (
         "Dota 2 memiliki kedalaman taktik yang tinggi, tetapi lingkungan bermain publiknya keras bagi pendatang baru. "
@@ -253,8 +279,8 @@ def get_dota2_overview() -> Dota2CommunityOverview:
 def get_paginated_reviews(
     page: int = Query(1, ge=1, description="Page number"),
     page_size: int = Query(10, ge=1, le=50, description="Items per page"),
-    toxicity_filter: str = Query("all", regex="^(all|toxic|civil)$", description="Filter by toxicity status"),
-    beginner_filter: str = Query("all", regex="^(all|hostile|welcoming)$", description="Filter by beginner friendliness"),
+    toxicity_filter: str = Query("all", pattern="^(all|toxic|civil)$", description="Filter by toxicity status"),
+    beginner_filter: str = Query("all", pattern="^(all|hostile|welcoming)$", description="Filter by beginner friendliness"),
     search: Optional[str] = Query(None, description="Search keyword in review text"),
 ) -> PaginatedReviewsResponse:
     """Paginated review explorer allowing transparent audit of all mined sample reviews."""
@@ -343,50 +369,99 @@ def get_model_benchmarks() -> BenchmarkResponse:
     )
 
 
+def _predict_prob_naive_bayes(clean_text: str) -> Optional[float]:
+    if nb_model is None or nb_vectorizer is None:
+        return None
+    vec = nb_vectorizer.transform([clean_text])
+    return float(nb_model.predict_proba(vec)[0][1])
+
+
+def _predict_prob_bilstm(clean_text: str) -> Optional[float]:
+    if bilstm_model is None or bilstm_vocab is None:
+        return None
+    encoded = torch.tensor([encode_bilstm_text(clean_text, bilstm_vocab)], dtype=torch.long, device=device)
+    with torch.no_grad():
+        probs = torch.softmax(bilstm_model(encoded), dim=1).cpu().numpy()[0]
+    return float(probs[1])
+
+
+def _predict_prob_distilbert(clean_text: str) -> Optional[float]:
+    if distilbert_model is None or distilbert_tokenizer is None:
+        return None
+    inputs = distilbert_tokenizer(clean_text, return_tensors="pt", truncation=True, max_length=128).to(device)
+    with torch.no_grad():
+        outputs = distilbert_model(**inputs)
+        probs = torch.softmax(outputs.logits, dim=1).cpu().numpy()[0]
+    return float(probs[1])
+
+
 @app.post("/api/v1/predict", response_model=PredictResponse)
 def predict_review(req: PredictRequest) -> PredictResponse:
     """Predicts toxicity, beginner hostility, and sentiment for a custom review text."""
     start_time = time.time()
     clean_text = clean_review_text(req.text)
+    lower = clean_text.lower()
+    token_list = TOKEN_REGEX.findall(lower)
+    token_set = set(token_list)
 
-    detected_keywords = [kw for kw in TOXIC_KEYWORDS if kw in clean_text.lower()]
-    detected_beg = [kw for kw in NEWBIE_HOSTILE_KEYWORDS if kw in clean_text.lower()]
-    detected_wel = [kw for kw in NEWBIE_WELCOMING_KEYWORDS if kw in clean_text.lower()]
+    detected_keywords = match_keywords(lower, token_list, TOXIC_KEYWORDS, respect_negation=True)
+    detected_beg = match_keywords(lower, token_list, NEWBIE_HOSTILE_KEYWORDS, respect_negation=False)
+    detected_wel = match_keywords(lower, token_list, NEWBIE_WELCOMING_KEYWORDS, respect_negation=True)
 
-    model_choice = req.model_type
-    is_toxic = False
-    confidence = 0.5
-
-    if nb_model is None or nb_vectorizer is None:
+    if nb_model is None and bilstm_model is None and distilbert_model is None:
         load_artifacts()
 
-    if model_choice == "distilbert" and distilbert_model is not None and distilbert_tokenizer is not None:
-        inputs = distilbert_tokenizer(clean_text, return_tensors="pt", truncation=True, max_length=128).to(device)
-        with torch.no_grad():
-            outputs = distilbert_model(**inputs)
-            probs = torch.softmax(outputs.logits, dim=1).cpu().numpy()[0]
-            pred_class = int(probs.argmax())
-            confidence = float(probs[pred_class])
-            is_toxic = pred_class == 1
-    elif nb_model is not None and nb_vectorizer is not None:
-        vec = nb_vectorizer.transform([clean_text])
-        probs = nb_model.predict_proba(vec)[0]
-        pred_class = int(probs.argmax())
-        confidence = float(probs[pred_class])
-        is_toxic = pred_class == 1
+    model_choice = req.model_type
+    prob_toxic: Optional[float] = None
+    used_model = model_choice
+
+    if model_choice == "distilbert":
+        prob_toxic = _predict_prob_distilbert(clean_text)
+    elif model_choice == "bilstm":
+        prob_toxic = _predict_prob_bilstm(clean_text)
+    elif model_choice == "naive_bayes":
+        prob_toxic = _predict_prob_naive_bayes(clean_text)
+    elif model_choice == "ensemble":
+        probs = [
+            p
+            for p in (
+                _predict_prob_naive_bayes(clean_text),
+                _predict_prob_bilstm(clean_text),
+                _predict_prob_distilbert(clean_text),
+            )
+            if p is not None
+        ]
+        if probs:
+            prob_toxic = sum(probs) / len(probs)
+
+    if prob_toxic is None:
+        # Fallback if requested model artifact is missing
+        for fallback_name, fn in (
+            ("distilbert", _predict_prob_distilbert),
+            ("bilstm", _predict_prob_bilstm),
+            ("naive_bayes", _predict_prob_naive_bayes),
+        ):
+            prob_toxic = fn(clean_text)
+            if prob_toxic is not None:
+                used_model = fallback_name
+                break
+
+    if prob_toxic is not None:
+        is_toxic = prob_toxic >= 0.5
+        confidence = prob_toxic if is_toxic else (1.0 - prob_toxic)
     else:
+        used_model = "lexicon_fallback"
         is_toxic = len(detected_keywords) > 0
         confidence = 0.85 if is_toxic else 0.70
 
-    if len(detected_beg) > 0 or (is_toxic and any(w in clean_text.lower() for w in ["noob", "learn", "newbie", "smurf"])):
+    if len(detected_beg) > 0 or (is_toxic and bool({"noob", "learn", "newbie", "smurf", "pemula"} & token_set)):
         beginner_status = "Hostile to Beginners"
-    elif len(detected_wel) > 0 or ("beginner" in clean_text.lower() and not is_toxic):
+    elif len(detected_wel) > 0 or ("beginner" in token_set and not is_toxic):
         beginner_status = "Welcoming"
     else:
         beginner_status = "Neutral"
 
-    lower = clean_text.lower()
-    has_positive_tone = any(w in lower for w in ["great", "good", "fun", "love", "best", "keren", "seru"])
+    has_positive_tone = bool({"great", "good", "fun", "love", "best", "keren", "seru"} & token_set)
     if is_toxic and has_positive_tone:
         sentiment = "Toxic Positive"
     elif is_toxic:
@@ -400,19 +475,19 @@ def predict_review(req: PredictRequest) -> PredictResponse:
 
     return PredictResponse(
         input_text=req.text,
-        model_used=model_choice,
+        model_used=used_model,
         is_toxic=is_toxic,
         toxicity_confidence=round(confidence, 4),
         beginner_friendliness=beginner_status,
         sentiment_prediction=sentiment,
-        detected_keywords=list(set(detected_keywords + detected_beg + detected_wel)),
+        detected_keywords=list(dict.fromkeys(detected_keywords + detected_beg + detected_wel)),
         latency_ms=elapsed_ms,
     )
 
 
 @app.get("/api/v1/dota2/download/csv")
 def download_reviews_csv():
-    """Serves the full annotated 2,674 Dota 2 reviews dataset in CSV format."""
+    """Serves the full annotated Dota 2 reviews dataset in CSV format."""
     csv_path = os.path.join(BASE_DIR, "data", "processed", "dota2_processed.csv")
     if not os.path.exists(csv_path):
         raise HTTPException(
@@ -421,14 +496,14 @@ def download_reviews_csv():
         )
     return FileResponse(
         path=csv_path,
-        filename="dota2_community_reviews_2674.csv",
+        filename="dota2_community_reviews.csv",
         media_type="text/csv",
     )
 
 
 @app.get("/api/v1/dota2/download/parquet")
 def download_reviews_parquet():
-    """Serves the full annotated 2,674 Dota 2 reviews dataset in Apache Parquet format."""
+    """Serves the full annotated Dota 2 reviews dataset in Apache Parquet format."""
     parquet_path = os.path.join(BASE_DIR, "data", "processed", "dota2_processed.parquet")
     if not os.path.exists(parquet_path):
         raise HTTPException(
@@ -437,7 +512,7 @@ def download_reviews_parquet():
         )
     return FileResponse(
         path=parquet_path,
-        filename="dota2_community_reviews_2674.parquet",
+        filename="dota2_community_reviews.parquet",
         media_type="application/octet-stream",
     )
 
