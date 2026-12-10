@@ -1,0 +1,247 @@
+{
+  "test_size": 429,
+  "toxic_support": 54,
+  "civil_support": 375,
+  "seed": 42,
+  "bootstrap_resamples": 2000,
+  "imbalanced_metrics": {
+    "naive_bayes": {
+      "toxic_f1": 0.3881,
+      "macro_f1": 0.6681,
+      "macro_f1_ci_95": [
+        0.5878,
+        0.7443
+      ],
+      "pr_auc": 0.6937,
+      "roc_auc": 0.8873,
+      "mcc": 0.4658
+    },
+    "bilstm": {
+      "toxic_f1": 0.6226,
+      "macro_f1": 0.7847,
+      "macro_f1_ci_95": [
+        0.72,
+        0.8417
+      ],
+      "pr_auc": 0.7331,
+      "roc_auc": 0.9171,
+      "mcc": 0.5696
+    },
+    "distilbert": {
+      "toxic_f1": 0.7895,
+      "macro_f1": 0.8786,
+      "macro_f1_ci_95": [
+        0.8273,
+        0.9199
+      ],
+      "pr_auc": 0.8523,
+      "roc_auc": 0.9599,
+      "mcc": 0.7587
+    }
+  },
+  "pairwise_tests": {
+    "distilbert_vs_naive_bayes": {
+      "mcnemar": {
+        "n10": 32,
+        "n01": 15,
+        "chi2": 5.4468,
+        "p_exact": 0.0186,
+        "significant_005": true
+      },
+      "paired_bootstrap": {
+        "delta_macro_f1": 0.21,
+        "ci_95": [
+          0.1235,
+          0.2955
+        ],
+        "p_bootstrap": 0.0
+      }
+    },
+    "distilbert_vs_bilstm": {
+      "mcnemar": {
+        "n10": 29,
+        "n01": 13,
+        "chi2": 5.3571,
+        "p_exact": 0.0195,
+        "significant_005": true
+      },
+      "paired_bootstrap": {
+        "delta_macro_f1": 0.0943,
+        "ci_95": [
+          0.0294,
+          0.1608
+        ],
+        "p_bootstrap": 0.003
+      }
+    },
+    "bilstm_vs_naive_bayes": {
+      "mcnemar": {
+        "n10": 21,
+        "n01": 20,
+        "chi2": 0.0,
+        "p_exact": 1.0,
+        "significant_005": false
+      },
+      "paired_bootstrap": {
+        "delta_macro_f1": 0.1157,
+        "ci_95": [
+          0.0322,
+          0.1985
+        ],
+        "p_bootstrap": 0.008
+      }
+    }
+  },
+  "distilbert_error_analysis": {
+    "false_negative_count": 9,
+    "false_positive_count": 15,
+    "false_negatives": [
+      {
+        "recommendation_id": "241038468",
+        "language": "english",
+        "prob_toxic": 0.0223,
+        "text": "Uninstall it if you want, but you'll come be at some point for whatever reason."
+      },
+      {
+        "recommendation_id": "238665476",
+        "language": "english",
+        "prob_toxic": 0.1565,
+        "text": "GABEN GOBLOK NGAPAIN CINA DIBOLEHIN MAIN DI SERVER SEA"
+      },
+      {
+        "recommendation_id": "167213772",
+        "language": "indonesian",
+        "prob_toxic": 0.1862,
+        "text": "INI GAME MASIH BELUM LAYAK RILIS KONTOL, JAUH DARI KATA EARLY ACCESS. MINIMAL RILIS OPEN BETA DULU LAH TAI, GAUSA SOK NGASI CD KEY KE CREATOR TAPI GA NGERILIS BETA TEST KE PUBLIK BIAR TRANSPARAN DAN DAPAT BANYAK MASUKAN "
+      },
+      {
+        "recommendation_id": "161218328",
+        "language": "indonesian",
+        "prob_toxic": 0.0947,
+        "text": "game goblok tapi nagih"
+      },
+      {
+        "recommendation_id": "166992653",
+        "language": "indonesian",
+        "prob_toxic": 0.0357,
+        "text": "Teman ku yang bernama ipul dia cupu bermain game ini, jika dia login jangan ikut main bareng dia karena sangat beban. Thanks 👎"
+      },
+      {
+        "recommendation_id": "240315989",
+        "language": "english",
+        "prob_toxic": 0.1025,
+        "text": "peor que el cancer, muerte a los peruanos"
+      },
+      {
+        "recommendation_id": "178047930",
+        "language": "indonesian",
+        "prob_toxic": 0.0254,
+        "text": "Dont put me with ♥♥♥♥♥♥♥♥♥♥♥♥ feeder in the same team ♥♥♥♥♥♥♥!!!!! Fck ur Single Draft penalty!!!!"
+      },
+      {
+        "recommendation_id": "240438689",
+        "language": "english",
+        "prob_toxic": 0.0391,
+        "text": "potanginang dota to ilang beses na na uninstall this month, bumbalik pa din ♥♥♥♥ dota"
+      },
+      {
+        "recommendation_id": "186177188",
+        "language": "indonesian",
+        "prob_toxic": 0.0144,
+        "text": "Babi Tiba Tiba Top UP Item"
+      }
+    ],
+    "false_positives": [
+      {
+        "recommendation_id": "239404301",
+        "language": "english",
+        "prob_toxic": 0.9797,
+        "text": "Trash and fun games"
+      },
+      {
+        "recommendation_id": "239748838",
+        "language": "english",
+        "prob_toxic": 0.8745,
+        "text": "honestly i am a long time player of this game, but lately the unfair MMR is making me question if i should continue playing it."
+      },
+      {
+        "recommendation_id": "238607935",
+        "language": "english",
+        "prob_toxic": 0.7524,
+        "text": "The current Dota 2 is clearly not the work of Ice Frog, but a typical valve style design After version 7.0, the designer added new things that disrupted the high degree of freedom team design built by Ice Frog in its ear"
+      },
+      {
+        "recommendation_id": "240557706",
+        "language": "english",
+        "prob_toxic": 0.981,
+        "text": "worst game to play if u have job"
+      },
+      {
+        "recommendation_id": "238563797",
+        "language": "english",
+        "prob_toxic": 0.666,
+        "text": "The game is a lot of fun. There are moments where players don't necessarily do what they should. Perhaps they are paired up with some friends that are learning the game and instead of playing the position or role that th"
+      },
+      {
+        "recommendation_id": "240769711",
+        "language": "english",
+        "prob_toxic": 0.9863,
+        "text": "This game drags out the total worst out of your friends. Either they mute you They rage on you Or they simply have an hour the want to die. It fits perfectly for psycopaths with needs for releasing steam. As a friendly r"
+      },
+      {
+        "recommendation_id": "238696179",
+        "language": "english",
+        "prob_toxic": 0.6915,
+        "text": "Pros: 1. top notch hero design 2. excellent voice acting 3. the game is NOT a pay to win (99% of the time) 4. gameplay is very strategic and deliberate, instead of being flashy and non-sense like you know what 5. in last"
+      },
+      {
+        "recommendation_id": "239976139",
+        "language": "english",
+        "prob_toxic": 0.9453,
+        "text": "Game is full of griefers, trolls and joy killers. It is a team game, if u have one of these you lost game and at least 30 minutes. It is frustrating. And game dynamics doesn't punish these players because they are gettin"
+      },
+      {
+        "recommendation_id": "238725524",
+        "language": "english",
+        "prob_toxic": 0.9361,
+        "text": "100 hours to get to ranked is ♥♥♥♥♥♥♥ crazy. Aint nobody got time for that especially when the unranked lobbies are full of bots. Wanted to actually give this game a try for once and the lobbies make it unplayable. I do "
+      },
+      {
+        "recommendation_id": "240715179",
+        "language": "english",
+        "prob_toxic": 0.9151,
+        "text": "What the actual ♥♥♥♥ is wrong with this game? Dota 2 keeps crashing during matches, and when I try to reconnect, Steam gets stuck on \"Downloading Content 0%\". Trying to verify the integrity of game files is just as usele"
+      },
+      {
+        "recommendation_id": "240055833",
+        "language": "english",
+        "prob_toxic": 0.922,
+        "text": "If you're enjoying life then play this game to get stressed and learn new languages from trashtalker teammates :P"
+      },
+      {
+        "recommendation_id": "238603374",
+        "language": "english",
+        "prob_toxic": 0.5323,
+        "text": "I love this game, and I’m currently grinding to unlock ranked mode, which takes 100 in-game hours. The problem I have is that every standard game is now filled with at least eight bots and only two actual players, which "
+      },
+      {
+        "recommendation_id": "240469890",
+        "language": "english",
+        "prob_toxic": 0.8649,
+        "text": "Woah, now I gettin a 1 hour penalty due to game coordinator / server lag after match ended. Plus there's many other problems such as hero selection bug (all heroes got compiled into one / section got stacked together) an"
+      },
+      {
+        "recommendation_id": "240386966",
+        "language": "english",
+        "prob_toxic": 0.9363,
+        "text": "Winning and losing in this game have no meaning. Despair will follow you if you begin the journey. You start off an ignorant chub; you may yet wish to be grand. Do not drink from the chalice, fool. It’s such a burden. As"
+      },
+      {
+        "recommendation_id": "241086115",
+        "language": "english",
+        "prob_toxic": 0.9554,
+        "text": "im still bad at the game"
+      }
+    ]
+  }
+}
