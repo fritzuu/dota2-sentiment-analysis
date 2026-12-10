@@ -3,10 +3,15 @@ import { BenchmarkResponse } from "@/types/dashboard";
 
 interface ModelBenchmarkCardProps {
   data: BenchmarkResponse;
+  totalReviews: number;
 }
 
-export function ModelBenchmarkCard({ data }: ModelBenchmarkCardProps) {
+export function ModelBenchmarkCard({ data, totalReviews }: ModelBenchmarkCardProps) {
   const models = Object.entries(data.benchmark);
+  const maxF1 = Math.max(...models.map(([, m]) => m.macro_f1), 0);
+  const nb = data.benchmark.naive_bayes;
+  const bilstm = data.benchmark.bilstm;
+  const distilbert = data.benchmark.distilbert;
 
   return (
     <div className="space-y-8">
@@ -18,8 +23,8 @@ export function ModelBenchmarkCard({ data }: ModelBenchmarkCardProps) {
           </h2>
           <p className="text-sm text-muted">
             Hasil pengujian pada{" "}
-            <span className="font-mono tabular-nums text-ink-2">2,674</span>{" "}
-            ulasan Steam untuk membandingkan ketelitian deteksi kata kasar, sarkasme, serta kecepatan inferensi server.
+            <span className="font-mono tabular-nums text-ink-2">{totalReviews.toLocaleString()}</span>{" "}
+            ulasan Steam (EN &amp; ID) untuk membandingkan ketelitian deteksi kata kasar, sarkasme, serta kecepatan inferensi server.
           </p>
         </div>
       </div>
@@ -40,7 +45,7 @@ export function ModelBenchmarkCard({ data }: ModelBenchmarkCardProps) {
           </thead>
           <tbody className="divide-y divide-rule">
             {models.map(([key, m]) => {
-              const isBestF1 = m.macro_f1 >= 0.85;
+              const isBestF1 = m.macro_f1 === maxF1 && maxF1 > 0;
               const isFastest = m.latency_ms_per_sample < 0.1;
 
               return (
@@ -86,8 +91,13 @@ export function ModelBenchmarkCard({ data }: ModelBenchmarkCardProps) {
             1. Multinomial Naive Bayes
           </strong>
           <p className="text-ink-2 leading-relaxed">
-            Berjalan hampir seketika (<span className="font-mono tabular-nums">0.01 ms</span>,{" "}
-            <span className="font-mono tabular-nums">0.32 MB</span>), tetapi hanya menghitung frekuensi kata terpisah sehingga mudah terkecoh oleh negasi seperti{" "}
+            Berjalan hampir seketika (
+            <span className="font-mono tabular-nums">
+              {nb ? nb.latency_ms_per_sample.toFixed(3) : "0.01"} ms
+            </span>
+            ,{" "}
+            <span className="font-mono tabular-nums">{nb ? nb.model_size_mb : "0.2"} MB</span>
+            ), tetapi hanya menghitung frekuensi kata terpisah sehingga mudah terkecoh oleh negasi seperti{" "}
             <em>&ldquo;tidak toksik&rdquo;</em> atau sarkasme gamer.
           </p>
         </div>
@@ -97,9 +107,14 @@ export function ModelBenchmarkCard({ data }: ModelBenchmarkCardProps) {
             2. Bi-LSTM + Attention
           </strong>
           <p className="text-ink-2 leading-relaxed">
-            Membaca urutan kata dua arah untuk memahami konteks kalimat. Akurasi meningkat ke{" "}
-            <span className="font-mono tabular-nums">93.27%</span> dengan bobot model yang tetap ringkas sebesar{" "}
-            <span className="font-mono tabular-nums">3.12 MB</span>.
+            Membaca urutan kata dua arah dengan bobot kelas seimbang. Akurasi mencapai{" "}
+            <span className="font-mono tabular-nums">
+              {bilstm ? (bilstm.accuracy * 100).toFixed(2) : "93.0"}%
+            </span>{" "}
+            (Macro F1{" "}
+            <span className="font-mono tabular-nums">{bilstm ? bilstm.macro_f1.toFixed(4) : "0.82"}</span>
+            ) dengan artefak ringkas{" "}
+            <span className="font-mono tabular-nums">{bilstm ? bilstm.model_size_mb : "2.7"} MB</span>.
           </p>
         </div>
 
@@ -108,10 +123,14 @@ export function ModelBenchmarkCard({ data }: ModelBenchmarkCardProps) {
             3. Fine-Tuned DistilBERT
           </strong>
           <p className="text-ink-2 leading-relaxed">
-            Paling akurat menangkap slang, umpatan terselubung, dan paradoks sentimen (Akurasi{" "}
-            <span className="font-mono tabular-nums">94.77%</span>, Macro F1{" "}
-            <span className="font-mono tabular-nums">0.8741</span>) dengan konsekuensi ukuran artefak{" "}
-            <span className="font-mono tabular-nums">255.4 MB</span>.
+            Menangkap konteks kalimat dan paradoks sentimen (Akurasi{" "}
+            <span className="font-mono tabular-nums">
+              {distilbert ? (distilbert.accuracy * 100).toFixed(2) : "94.7"}%
+            </span>
+            , Macro F1{" "}
+            <span className="font-mono tabular-nums">{distilbert ? distilbert.macro_f1.toFixed(4) : "0.87"}</span>
+            ) dengan konsekuensi ukuran artefak{" "}
+            <span className="font-mono tabular-nums">{distilbert ? distilbert.model_size_mb : "255.4"} MB</span>.
           </p>
         </div>
       </div>
