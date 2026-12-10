@@ -75,3 +75,21 @@ export interface BenchmarkResponse {
   timestamp: string;
   benchmark: Record<string, ModelMetric>;
 }
+
+export type ModelEngine = "naive_bayes" | "bilstm" | "distilbert" | "ensemble";
+
+export interface PredictRequest {
+  text: string;
+  model_type: ModelEngine;
+}
+
+export interface PredictResponse {
+  input_text: string;
+  model_used: string;
+  is_toxic: boolean;
+  toxicity_confidence: number;
+  beginner_friendliness: "Welcoming" | "Neutral" | "Hostile to Beginners";
+  sentiment_prediction: "Positive" | "Constructive Negative" | "Toxic Positive" | "Toxic Negative";
+  detected_keywords: string[];
+  latency_ms: number;
+}
