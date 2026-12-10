@@ -2,64 +2,64 @@
   "naive_bayes": {
     "model_name": "Multinomial Naive Bayes",
     "model_type": "Statistical Baseline (TF-IDF)",
-    "accuracy": 0.914,
-    "macro_precision": 0.8867,
-    "macro_recall": 0.6444,
-    "macro_f1": 0.6962,
+    "accuracy": 0.9044,
+    "macro_precision": 0.9507,
+    "macro_recall": 0.6204,
+    "macro_f1": 0.6681,
     "confusion_matrix": [
       [
-        471,
-        3
+        375,
+        0
       ],
       [
-        43,
-        18
+        41,
+        13
       ]
     ],
-    "training_time_sec": 0.0817,
+    "training_time_sec": 0.0599,
     "latency_ms_per_sample": 0.001,
     "model_size_mb": 0.184
   },
   "bilstm": {
     "model_name": "Bi-LSTM + Attention",
     "model_type": "Deep Recurrent Sequence Network",
-    "accuracy": 0.9327,
-    "macro_precision": 0.8488,
-    "macro_recall": 0.7978,
-    "macro_f1": 0.8205,
+    "accuracy": 0.9068,
+    "macro_precision": 0.7895,
+    "macro_recall": 0.7802,
+    "macro_f1": 0.7847,
     "confusion_matrix": [
       [
-        461,
-        13
+        356,
+        19
       ],
       [
-        23,
-        38
+        21,
+        33
       ]
     ],
-    "training_time_sec": 12.2879,
-    "latency_ms_per_sample": 0.342,
-    "model_size_mb": 2.715
+    "training_time_sec": 11.7817,
+    "latency_ms_per_sample": 0.509,
+    "model_size_mb": 2.049
   },
   "distilbert": {
     "model_name": "DistilBERT",
     "model_type": "Pretrained Transformer (Fine-tuned)",
-    "accuracy": 0.9477,
-    "macro_precision": 0.8642,
-    "macro_recall": 0.8848,
-    "macro_f1": 0.8741,
+    "accuracy": 0.9441,
+    "macro_precision": 0.8628,
+    "macro_recall": 0.8967,
+    "macro_f1": 0.8786,
     "confusion_matrix": [
       [
-        458,
-        16
+        360,
+        15
       ],
       [
-        12,
-        49
+        9,
+        45
       ]
     ],
-    "training_time_sec": 60.1265,
-    "latency_ms_per_sample": 4.069,
+    "training_time_sec": 65.6382,
+    "latency_ms_per_sample": 3.411,
     "model_size_mb": 256.1
   }
 }
