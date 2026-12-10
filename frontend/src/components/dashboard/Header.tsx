@@ -12,10 +12,10 @@ interface HeaderProps {
   isRefreshing?: boolean;
 }
 
-const NAV_ITEMS: { id: TabMode; label: string }[] = [
+const getNavItems = (totalReviews: number): { id: TabMode; label: string }[] => [
   { id: "telemetry", label: "Ringkasan Laporan" },
-  { id: "reviews", label: "Korpus 2,674 Ulasan" },
-  { id: "benchmarks", label: "Benchmark Model" },
+  { id: "reviews", label: `Korpus ${totalReviews.toLocaleString()} Ulasan` },
+  { id: "benchmarks", label: "Benchmark & Simulator" },
 ];
 
 export function Header({
@@ -25,6 +25,7 @@ export function Header({
   onRefresh,
   isRefreshing = false,
 }: HeaderProps) {
+  const navItems = getNavItems(overview.total_reviews_analyzed);
   return (
     <>
       {/* Edge-to-Edge Sticky Masthead Navigation */}
@@ -50,7 +51,7 @@ export function Header({
 
             {/* Primary Navigation Links (Desktop) */}
             <div className="hidden md:flex items-center gap-6 lg:gap-8 h-full">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const isActive = activeTab === item.id;
                 return (
                   <button
@@ -74,7 +75,7 @@ export function Header({
             <div className="flex items-center gap-2 shrink-0">
               <a
                 href="/api/v1/dota2/download/csv"
-                download="dota2_community_reviews_2674.csv"
+                download="dota2_community_reviews.csv"
                 aria-label="Unduh dataset ulasan format CSV"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] text-xs font-sans font-medium bg-paper-2 hover:bg-paper-3 text-ink border border-rule-2 transition-colors whitespace-nowrap active:translate-y-[1px]"
               >
@@ -84,7 +85,7 @@ export function Header({
 
               <a
                 href="/api/v1/dota2/download/parquet"
-                download="dota2_community_reviews_2674.parquet"
+                download="dota2_community_reviews.parquet"
                 aria-label="Unduh dataset ulasan format Parquet"
                 className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] text-xs font-sans font-medium bg-paper-2 hover:bg-paper-3 text-ink-2 border border-rule transition-colors whitespace-nowrap active:translate-y-[1px]"
               >
@@ -111,7 +112,7 @@ export function Header({
 
           {/* Mobile Navigation Rail (Horizontal Scroll, Touch-Friendly) */}
           <div className="flex md:hidden items-center gap-5 overflow-x-auto pb-0 border-t border-rule -mx-4 px-4">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -182,11 +183,11 @@ export function Header({
                   onClick={() => onTabChange("reviews")}
                   className="px-4 py-2.5 rounded-[3px] text-sm font-sans font-medium whitespace-nowrap bg-accent hover:bg-accent-hover text-accent-ink transition-colors cursor-pointer active:translate-y-[1px]"
                 >
-                  Buka 2,674 Ulasan
+                  Buka {overview.total_reviews_analyzed.toLocaleString()} Ulasan
                 </button>
                 <a
                   href="/api/v1/dota2/download/csv"
-                  download="dota2_community_reviews_2674.csv"
+                  download="dota2_community_reviews.csv"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[3px] text-sm font-sans font-medium bg-paper-2 hover:bg-paper-3 text-ink-2 border border-rule-2 transition-colors active:translate-y-[1px]"
                 >
                   <Download className="w-4 h-4 text-sage" aria-hidden="true" />
