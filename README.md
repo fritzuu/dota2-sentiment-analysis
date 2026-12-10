@@ -10,29 +10,29 @@ Platform data mining dan sentiment intelligence untuk mengukur **Tingkat Ketoksi
    - Menambang ulasan Dota 2 secara otomatis via Steam Ajax Review API (`/ajaxappreviews/570`).
    - Menyimpan atribut jam bermain total (*playtime forever*), status rekomendasi (*voted up*), dan bobot ulasan.
 2. **Text Preprocessing & Multi-Aspect NLP:**
-   - Pembersihan formatting Steam BBCode, URL, ASCII art copypasta, dan normalisasi slang gamer (Inggris & Indonesia).
+   - Pembersihan formatting Steam BBCode, URL, ASCII art copypasta, filter bahasa Inggris & Indonesia (2.143 ulasan bersih), serta pencocokan leksikon berbasis *word-boundary* dan negasi.
    - Multi-dimensi: Sentimen (Positif/Negatif), Toksisitas (Civil/Toxic), dan Ramah Pemula (Welcoming/Hostile).
    - Mengungkap fenomena **"Toxic-Positive Bias"** (review diberi *Recommended*, namun isinya memperingatkan komunitas yang kejam).
-3. **Benchmarking 3 Tingkat Algoritma:**
+3. **Benchmarking 3 Tingkat Algoritma (Class-Weighted + Validation Checkpointing):**
    - **Baseline:** Multinomial Naive Bayes (TF-IDF N-Gram 1-2).
-   - **Deep Learning:** Bidirectional LSTM (Bi-LSTM) dengan Attention Mechanism (PyTorch MPS/CPU).
-   - **Transformer (SOTA):** Fine-tuned DistilBERT Sequence Classifier.
-4. **Calm Luxury Bento Dashboard (Next.js 16 + Tailwind CSS v4):**
-   - Tampilan Dark-Mode first (`#050505`) dengan aksen kaca halus (*backdrop blur*), border tipis (*1px border-white/10*), dan Asymmetric Bento Grid.
-   - **Community Toxicity Gauge (0–100)** & **Beginner Barrier Score (94.3 / 100)**.
+   - **Deep Learning:** Bidirectional LSTM dengan Attention Mechanism (PyTorch MPS/CPU, *balanced class weights*).
+   - **Transformer (SOTA):** Fine-tuned DistilBERT Sequence Classifier (*balanced class weights*).
+   - **Soft-Voting Ensemble:** Tersedia pada endpoint `/api/v1/predict` dan Live Simulator.
+4. **Editorial Telemetry Dashboard (Next.js 16 + Tailwind CSS v4):**
+   - **Community Toxicity Index** & **Beginner Barrier Score (94.7 / 100)**.
    - **Playtime vs Toxic Encounter Horizon** (Novice vs Intermediate vs Advanced vs Veteran).
-   - **Live Review Simulator:** Uji prediksi ulasan kustom secara langsung dengan model pilihan.
-   - **Model Evaluation Arena:** Tabel metrik akurasi, Macro F1, latensi, dan ukuran model.
+   - **Live Review Simulator:** Uji prediksi ulasan kustom secara langsung dengan Naive Bayes, Bi-LSTM, DistilBERT, atau Ensemble.
+   - **Model Evaluation Arena:** Tabel metrik akurasi, Macro Precision/Recall/F1, latensi, dan ukuran model.
 
 ---
 
-## 📊 Hasil Evaluasi Model
+## 📊 Hasil Evaluasi Model (2.143 Ulasan EN & ID, Held-out Test = 429)
 
 | Algoritma | Tipe Model | Accuracy | Macro F1 | Latensi (ms/req) | Ukuran Model |
 |---|---|---|---|---|---|
-| **Multinomial Naive Bayes** | Statistical Baseline | 87.77% | 0.5411 | 0.01 ms | 0.28 MB |
-| **Bi-LSTM + Attention** | Deep Neural Sequence | **90.96%** | **0.7854** | 1.07 ms | 3.12 MB |
-| **DistilBERT** | Pretrained Transformer | 88.83% | 0.6077 | 5.61 ms | 255.4 MB |
+| **Multinomial Naive Bayes** | Statistical Baseline | 90.44% | 0.6681 | 0.001 ms | 0.184 MB |
+| **Bi-LSTM + Attention** | Deep Neural Sequence | 90.68% | 0.7847 | 0.509 ms | 2.049 MB |
+| **DistilBERT** | Pretrained Transformer | **94.41%** | **0.8786** | 3.411 ms | 256.1 MB |
 
 ---
 
@@ -63,6 +63,14 @@ python3 src/nlp/preprocess.py
 
 # 3. Training & evaluasi model komparasi
 python3 src/models/train_and_benchmark.py
+
+# 4. Uji signifikansi statistik (McNemar, Paired Bootstrap 2.000x, PR-AUC, MCC, Error Analysis)
+python3 src/models/statistical_evaluation.py
+
+# 5. (Opsional) Export 250 sampel blind test untuk anotasi manual & evaluasi Cohen's Kappa
+python3 src/models/gold_standard.py --export
+# Setelah kolom human_annotator_1, human_annotator_2, dan human_final_toxicity diisi:
+python3 src/models/gold_standard.py --evaluate data/processed/gold_annotation_template_250.csv
 ```
 
 ---
@@ -71,31 +79,39 @@ python3 src/models/train_and_benchmark.py
 
 ```
 datamining-teambased/
-├── PRD.md                         # Product Requirement Document lengkap
-├── README.md                      # Dokumentasi & panduan menjalankan
+├── README.md                              # Dokumentasi utama & panduan menjalankan
+├── requirements.txt                       # Dependensi Python backend & ML
 ├── data/
-│   ├── raw/                       # Ulasan mentah dari Steam API
+│   ├── raw/                               # Ulasan mentah dari Steam API (4.002 ulasan)
 │   │   └── dota2_reviews_raw.json
-│   └── processed/                 # Data bersih siap latih (Parquet & CSV)
+│   └── processed/                         # Data bersih siap latih (2.143 EN & ID)
 │       ├── dota2_processed.parquet
-│       └── dota2_processed.csv
-├── models/                        # Bobot model & hasil evaluasi JSON
+│       ├── dota2_processed.csv
+│       └── gold_annotation_template_250.csv
+├── models/                                # Bobot model & hasil evaluasi JSON
 │   ├── benchmark_results.json
+│   ├── statistical_tests.json             # Hasil McNemar, Bootstrap 2.000x, PR-AUC, MCC
 │   ├── naive_bayes_model.joblib
 │   ├── tfidf_vectorizer.joblib
 │   ├── bilstm_attention_model.pt
 │   ├── bilstm_vocab.json
 │   └── distilbert_saved/
 ├── src/
-│   ├── scraper/steam_scraper.py   # Scraper Steam Review API
-│   ├── nlp/preprocess.py          # Pembersih teks & pelabel multi-aspek
-│   ├── models/train_and_benchmark.py # Script pelatihan 3 model
+│   ├── scraper/steam_scraper.py           # 1. Scraper Steam Review API (cursor pagination)
+│   ├── nlp/preprocess.py                  # 2. Pembersih teks, filter EN/ID, negasi 2-token
+│   ├── models/
+│   │   ├── bilstm_arch.py                 # 3a. Arsitektur Bi-LSTM + Attention bersama
+│   │   ├── train_and_benchmark.py         # 3b. Training 3 model + class weights + val split
+│   │   ├── statistical_evaluation.py      # 3c. Uji McNemar, Bootstrap 2.000x, PR-AUC, MCC
+│   │   └── gold_standard.py               # 3d. Export & evaluasi 250 sampel Cohen's Kappa
 │   └── api/
-│       ├── main.py                # FastAPI REST API endpoints
-│       └── schemas.py             # Pydantic v2 data contracts
-└── frontend/                      # Dashboard Next.js 16 (Calm Luxury Bento Grid)
-    ├── src/app/                   # App Router (page.tsx, layout.tsx, globals.css)
-    ├── src/components/dashboard/  # Bento card components
-    ├── src/components/ui/         # Primitives (Card, Badge, SVG Icons)
-    └── src/types/                 # Strict TypeScript contracts
+│       ├── main.py                        # 4. FastAPI REST API + 4-engine inference
+│       └── schemas.py                     # Kontrak skema Pydantic v2
+├── frontend/                              # 5. Dashboard Next.js 16 (UI & Live Simulator)
+│   ├── src/app/                           # App Router (page.tsx, layout.tsx, globals.css)
+│   ├── src/components/dashboard/          # Header, Benchmark, LiveSimulatorCard, ProofTable
+│   ├── src/components/ui/                 # Primitives (Badge, Icons)
+│   └── src/types/                         # Strict TypeScript contracts
+└── tests/                                 # Unit & FastAPI integration tests
+    └── test_pipeline.py
 ```
